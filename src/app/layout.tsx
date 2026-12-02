@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import { withBase } from "@/lib/base";
 import { Providers } from "@/components/providers";
 import { AppShell } from "@/components/app-shell";
 
@@ -7,7 +8,8 @@ export const metadata: Metadata = {
   title: { default: "AI Travel Planner", template: "%s · AI Travel Planner" },
   description: "Pianifica il tuo viaggio con luoghi reali, mappa interattiva, itinerario automatico e assistente AI.",
   applicationName: "AI Travel Planner",
-  manifest: "/manifest.webmanifest",
+  manifest: withBase("/manifest.webmanifest"),
+  icons: { icon: withBase("/icons/192"), apple: withBase("/icons/192") },
   appleWebApp: { capable: true, title: "Travel Planner", statusBarStyle: "default" },
   formatDetection: { telephone: false },
 };

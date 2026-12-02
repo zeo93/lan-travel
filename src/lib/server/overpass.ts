@@ -79,9 +79,12 @@ export function buildQuery(lat: number, lon: number, radius: number, cats: Place
 }
 
 /** Esegue la query provando più istanze Overpass pubbliche (sono spesso sature). */
+let downUntil = 0;
+
 export async function runOverpass(query: string): Promise<OsmElement[]> {
+  if (Date.now() < downUntil) throw new UpstreamError("Overpass temporaneamente escluso (errori recenti)", 503);
   const errors: string[] = [];
-  const deadline = Date.now() + 20000; // budget complessivo: meglio una risposta parziale che attese infinite
+  const deadline = Date.now() + 9000; // budget complessivo: meglio una risposta parziale che attese infinite
   for (const ep of endpoints()) {
     if (Date.now() > deadline - 3000) { errors.push("tempo esaurito"); break; }
     try {
@@ -89,7 +92,7 @@ export async function runOverpass(query: string): Promise<OsmElement[]> {
         method: "POST",
         headers: { "User-Agent": UA, "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" },
         body: new URLSearchParams({ data: query }).toString(),
-        signal: AbortSignal.timeout(Math.min(12000, deadline - Date.now())),
+        signal: AbortSignal.timeout(Math.max(1500, Math.min(7000, deadline - Date.now()))),
       });
       const ct = res.headers.get("content-type") ?? "";
       if (!res.ok || !ct.includes("json")) { errors.push(`${new URL(ep).host}: HTTP ${res.status}`); continue; }
@@ -100,5 +103,6 @@ export async function runOverpass(query: string): Promise<OsmElement[]> {
       errors.push(`${new URL(ep).host}: ${(e as Error).name === "TimeoutError" ? "timeout" : (e as Error).message}`);
     }
   }
+  downUntil = Date.now() + 3 * 60_000; // evita di far attendere ogni utente su un servizio già in errore
   throw new UpstreamError(`Overpass non disponibile (${errors.join("; ")})`, 503);
 }

@@ -3,6 +3,7 @@ import { DURATION_ESTIMATES, categoryAffinity } from "../constants";
 import { haversine } from "../geo";
 import type { Place, PlaceCategory, TripTypeId, WikiRef } from "../types";
 import { buildQuery, runOverpass, type OsmElement } from "./overpass";
+import { nominatimElements } from "./nominatim";
 import { geosearch, sitelinks, summaries, type WikiSummary } from "./wikipedia";
 
 /* ───────────── classificazione OSM → categoria ───────────── */
@@ -149,6 +150,17 @@ function rank(p: Place, c: { lat: number; lon: number }, radius: number, types: 
   return Math.round(s * 100) / 100;
 }
 
+/** Overpass (completo); se non risponde, ripiego su Nominatim (stessi dati OSM, meno risultati). */
+async function osmElements(p: SearchParams, warnings: string[]): Promise<OsmElement[]> {
+  try {
+    return await runOverpass(buildQuery(p.lat, p.lon, p.radius, p.categories));
+  } catch (e) {
+    const els = await nominatimElements(p.lat, p.lon, p.radius, p.categories, p.lang ?? "it");
+    warnings.push("Servizio dati OpenStreetMap principale sovraccarico: mostro un sottoinsieme (ristoranti, locali, musei, parchi). Orari e prezzi compaiono solo dove disponibili.");
+    return els;
+  }
+}
+
 const CAP: Record<PlaceCategory, number> = { attraction: 40, monument: 45, museum: 35, nature: 30, food: 40, nightlife: 25, shopping: 20, experience: 25 };
 
 async function run(params: SearchParams): Promise<SearchResult> {
@@ -158,7 +170,7 @@ async function run(params: SearchParams): Promise<SearchResult> {
   const wantsWiki = params.categories.some((c) => ["attraction", "monument", "museum", "nature", "experience"].includes(c));
 
   const [osm, wiki] = await Promise.allSettled([
-    runOverpass(buildQuery(lat, lon, radius, params.categories)),
+    osmElements(params, warnings),
     wantsWiki ? geosearch(lang, lat, lon, radius, 80) : Promise.resolve([]),
   ]);
 
@@ -274,7 +286,8 @@ export async function searchPlaces(params: SearchParams): Promise<SearchResult> 
   if (cache.size > 80) cache.delete(cache.keys().next().value as string);
   try {
     const r = await entry.v;
-    if (r.warnings.length || !r.places.length) entry.ttl = 45_000;
+    if (!r.sources.osm || r.warnings.some((w) => /Wikipedia/.test(w)) || !r.places.length) entry.ttl = 45_000;
+    else if (r.warnings.length) entry.ttl = 20 * 60_000; // ripiego Nominatim: riprova Overpass dopo 20 min
     return r;
   } catch (e) {
     cache.delete(key);
