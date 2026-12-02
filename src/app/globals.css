@@ -1,0 +1,121 @@
+@import "tailwindcss";
+@import "leaflet/dist/leaflet.css";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --bg: #f6f6f3;
+  --surface: #ffffff;
+  --surface-2: #efefeb;
+  --fg: #15181d;
+  --muted: #667085;
+  --line: #e4e4de;
+  --brand: #0f766e;
+  --brand-2: #0e9aa7;
+  --brand-fg: #ffffff;
+  --brand-soft: #dff4f1;
+  --accent: #f0553a;
+  --warn: #b45309;
+  --warn-soft: #fef3c7;
+  --danger: #dc2626;
+  --ok: #15803d;
+  --shadow: 0 1px 2px rgb(16 24 40 / 0.05), 0 8px 24px -8px rgb(16 24 40 / 0.12);
+  --nav-h: 64px;
+  color-scheme: light;
+}
+.dark {
+  --bg: #0b0e11;
+  --surface: #14191e;
+  --surface-2: #1c232a;
+  --fg: #eef1f4;
+  --muted: #9aa5b1;
+  --line: #26303a;
+  --brand: #2dd4bf;
+  --brand-2: #22b8cf;
+  --brand-fg: #04201d;
+  --brand-soft: #0f2a29;
+  --accent: #ff7a5c;
+  --warn: #fbbf24;
+  --warn-soft: #3a2c08;
+  --danger: #f87171;
+  --ok: #4ade80;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 10px 30px -10px rgb(0 0 0 / 0.6);
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface2: var(--surface-2);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-brand: var(--brand);
+  --color-brand2: var(--brand-2);
+  --color-brandfg: var(--brand-fg);
+  --color-brandsoft: var(--brand-soft);
+  --color-accent: var(--accent);
+  --color-warn: var(--warn);
+  --color-warnsoft: var(--warn-soft);
+  --color-danger: var(--danger);
+  --color-ok: var(--ok);
+  --shadow-card: var(--shadow);
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  overscroll-behavior-y: none;
+  letter-spacing: -0.005em;
+}
+button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
+:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: 8px; }
+input, select, textarea { font-size: 16px; } /* evita lo zoom automatico su iOS */
+
+.pb-safe { padding-bottom: env(safe-area-inset-bottom); }
+.pt-safe { padding-top: env(safe-area-inset-top); }
+.scroll-hide { scrollbar-width: none; }
+.scroll-hide::-webkit-scrollbar { display: none; }
+
+/* Skeleton */
+.skeleton {
+  background: linear-gradient(90deg, var(--surface-2) 25%, color-mix(in srgb, var(--surface-2) 60%, var(--surface)) 50%, var(--surface-2) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s infinite linear;
+  border-radius: 12px;
+}
+@keyframes shimmer { to { background-position: -200% 0; } }
+
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes sheet { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+.anim-rise { animation: rise .35s cubic-bezier(.2,.8,.2,1) both; }
+.anim-sheet { animation: sheet .3s cubic-bezier(.2,.8,.2,1) both; }
+.anim-fade { animation: fade .2s ease both; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+
+/* Mappa */
+.leaflet-container { font-family: var(--font-sans); background: var(--surface-2); z-index: 0; }
+.dark .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(0.92) contrast(0.9) saturate(0.8); }
+.pin {
+  display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50% 50% 50% 4px;
+  transform: rotate(-45deg); border: 2px solid #fff; box-shadow: 0 4px 10px rgb(0 0 0 / .35); color: #fff; font-weight: 700; font-size: 13px;
+}
+.pin > span { transform: rotate(45deg); }
+.leaflet-popup-content-wrapper { border-radius: 16px; background: var(--surface); color: var(--fg); box-shadow: var(--shadow); }
+.leaflet-popup-tip { background: var(--surface); }
+.leaflet-popup-content { margin: 12px 14px; }
+
+/* Stampa / PDF */
+.print-only { display: none; }
+@media print {
+  @page { margin: 14mm; }
+  body { background: #fff !important; color: #000 !important; }
+  .no-print { display: none !important; }
+  .print-only { display: block !important; }
+  .print-break { break-inside: avoid; }
+}
